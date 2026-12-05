@@ -28,6 +28,15 @@ flutter run --dart-define=GEMINI_API_KEY=YOUR_KEY
 
 You can also connect a Gemini API key (`AQ....` or `AIza...`) or server proxy URL (`GEMINI_PROXY_URL`) inside the app under **Settings → AI Connection**.
 
+## Deploy on Render (Web + Server-Side Gemini Proxy)
+
+This repo includes [render.yaml](render.yaml), [Dockerfile](Dockerfile), and [server.js](server.js) to build the Flutter Web app and serve it behind a lightweight Node server with a server-side `/api/gemini` proxy (so `GEMINI_API_KEY` stays off the client).
+
+1. Go to [Render Dashboard](https://dashboard.render.com/) → **New +** → **Blueprint** (or **Web Service**).
+2. Connect `bhalakshvairagkar-sudo/Khana-Khabar` (`main` branch).
+3. Render automatically reads `render.yaml` (`runtime: docker`, health check `/healthz`).
+4. When prompted for `GEMINI_API_KEY`, paste your Google AI Studio key (`AQ....` or `AIza...`) and click **Deploy**.
+
 ## Verification
 
 ```powershell

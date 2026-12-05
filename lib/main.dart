@@ -3936,9 +3936,12 @@ class GeminiService {
     // Prefer server-side proxy if configured (keeps Gemini secrets server-side).
     if (currentProxyUrl.isNotEmpty) {
       final token = supabase.auth.currentSession?.accessToken;
+      final proxyUri = currentProxyUrl.startsWith('/')
+          ? Uri.base.resolve(currentProxyUrl)
+          : Uri.parse(currentProxyUrl);
       final res = await http
           .post(
-            Uri.parse(currentProxyUrl),
+            proxyUri,
             headers: {
               'Content-Type': 'application/json',
               if (token != null) 'Authorization': 'Bearer $token',

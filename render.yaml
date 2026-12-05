@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: khana-khabar
+    runtime: docker
+    plan: free
+    autoDeployTrigger: commit
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
