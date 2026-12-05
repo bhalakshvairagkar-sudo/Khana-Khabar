@@ -6,10 +6,13 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const dns = require('dns');
+
+dns.setDefaultResultOrder('ipv4first');
 
 const port = Number(process.env.PORT || 10000);
 const webRoot = path.join(__dirname, 'build', 'web');
-const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const models = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',

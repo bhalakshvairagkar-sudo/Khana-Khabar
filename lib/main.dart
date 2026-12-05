@@ -72,8 +72,9 @@ final ValueNotifier<bool> demoPremiumUnlockedNotifier = ValueNotifier<bool>(
 );
 
 const List<String> _geminiFallbackModels = [
-  'gemini-2.5-flash',
-  'gemini-2.0-flash',
+  'gemini-flash-latest',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
 ];
 
 Uri _geminiUriFor(String model) => Uri.parse(
@@ -3934,6 +3935,8 @@ class GeminiService {
     };
 
     // Prefer server-side proxy if configured (keeps Gemini secrets server-side).
+    // If proxy is missing its server env key (503) and user supplied a local
+    // session key in Settings, fall through cleanly to the session key.
     if (currentProxyUrl.isNotEmpty) {
       final token = supabase.auth.currentSession?.accessToken;
       final proxyUri = currentProxyUrl.startsWith('/')
@@ -3949,18 +3952,14 @@ class GeminiService {
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) {
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        if (decoded['text'] != null) return decoded['text'].toString();
+        return _extractCandidateText(decoded);
+      }
+      if (!(res.statusCode == 503 && hasValidKey)) {
         throw Exception('Gemini Proxy ${res.statusCode}: ${res.body}');
       }
-      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-      if (decoded['text'] != null) return decoded['text'].toString();
-      final candidates = decoded['candidates'] as List<dynamic>?;
-      if (candidates == null || candidates.isEmpty) {
-        throw Exception('Gemini proxy returned no candidates.');
-      }
-      final parts =
-          (candidates.first['content']?['parts'] as List<dynamic>?) ?? [];
-      return parts.map((p) => (p['text'] ?? '').toString()).join();
     }
 
     final body = jsonEncode(payload);
@@ -3989,18 +3988,25 @@ class GeminiService {
         }
 
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        final candidates = decoded['candidates'] as List<dynamic>?;
-        if (candidates == null || candidates.isEmpty) {
-          throw Exception('Gemini returned no candidates.');
-        }
-        final parts =
-            (candidates.first['content']?['parts'] as List<dynamic>?) ?? [];
-        return parts.map((p) => (p['text'] ?? '').toString()).join();
+        return _extractCandidateText(decoded);
       } on TimeoutException {
         throw Exception('Gemini request timed out after 15 seconds.');
       }
     }
     throw lastError ?? Exception('All Gemini models failed.');
+  }
+
+  static String _extractCandidateText(Map<String, dynamic> decoded) {
+    final candidates = decoded['candidates'] as List<dynamic>?;
+    if (candidates == null || candidates.isEmpty) {
+      throw Exception('Gemini returned no candidates.');
+    }
+    final parts =
+        (candidates.first['content']?['parts'] as List<dynamic>?) ?? [];
+    return parts
+        .where((p) => p is! Map || p['thought'] != true)
+        .map((p) => (p is Map ? (p['text'] ?? '') : '').toString())
+        .join();
   }
 
   static String stripCodeFence(String raw) {
